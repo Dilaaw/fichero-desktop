@@ -1,5 +1,6 @@
 //! Interface dans un navigateur, avec une imprimante simulée. Outil de développement uniquement.
 use fichero::api::{App, Host};
+use fichero::lang::Lang;
 use fichero::printer::Ctl;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
@@ -18,7 +19,10 @@ impl Host for Dev {
     fn service(&self) -> Option<bool> {
         Some(false)
     }
-    fn set_service(&self, _: bool) {}
+    fn set_service(&self, _: bool, _: Lang) {}
+    fn locale(&self) -> String {
+        std::env::var("FICHERO_LOCALE").unwrap_or_else(|_| "fr-FR".into())
+    }
 }
 
 /// Imprimante reliée et état de la liaison. `FICHERO_PRINTERS=1` simule trois imprimantes à choisir.
@@ -110,16 +114,10 @@ fn main() {
             let mut body = vec![0; len];
             r.read_exact(&mut body).unwrap();
             let (path, query) = url.split_once('?').unwrap_or((&url, ""));
-            let path = if path == "/" { "/index.html" } else { path };
             let file = std::fs::read(format!("{}/ui{path}", env!("CARGO_MANIFEST_DIR")));
             let (status, mime, body) = match file {
-                Ok(mut f) => {
-                    // Dans l'app, l'état est poussé par le moteur ; ici, on l'interroge.
-                    if path == "/index.html" {
-                        f.extend(b"<script>let j=null;setInterval(async()=>{const s=await(await fetch('/api/state')).json();window.fichero?.state(s);if(j&&!s.job)fichero.finished(j,'done');j=s.job?.id},150)</script>");
-                    }
+                Ok(f) => {
                     let mime = match path.rsplit('.').next() {
-                        Some("html") => "text/html",
                         Some("css") => "text/css",
                         _ => "text/javascript",
                     };
@@ -127,7 +125,12 @@ fn main() {
                 }
                 _ => {
                     let a = app.handle(method == "POST", path, query, body);
-                    (a.status, a.mime, a.body.into_owned())
+                    let mut body = a.body.into_owned();
+                    // Dans l'app, l'état est poussé par le moteur ; ici, on l'interroge.
+                    if path == "/" {
+                        body.extend(b"<script>let j=null;setInterval(async()=>{const s=await(await fetch('/api/state')).json();window.fichero?.state(s);if(j&&!s.job)fichero.finished(j,'done');j=s.job?.id},150)</script>");
+                    }
+                    (a.status, a.mime, body)
                 }
             };
             let mut s = r.into_inner();

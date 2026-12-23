@@ -7,6 +7,8 @@
 **L'app Mac et Windows pour les imprimantes thermiques A4 Fichero vendues chez Action.**<br>
 Bluetooth direct, sans pilote, sans compte, sans Internet.
 
+**Français** · [English](README.en.md)
+
 [![Télécharger pour Mac](https://img.shields.io/badge/T%C3%A9l%C3%A9charger-Mac-15181d?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/Dilaaw/fichero-desktop/releases/latest/download/Fichero-mac.dmg)
 [![Télécharger pour Windows](https://img.shields.io/badge/T%C3%A9l%C3%A9charger-Windows-007eac?style=for-the-badge)](https://github.com/Dilaaw/fichero-desktop/releases/latest/download/Fichero-windows.exe)
 
@@ -20,15 +22,13 @@ Bluetooth direct, sans pilote, sans compte, sans Internet.
 
 > [!NOTE]
 > Projet indépendant, sans lien avec Fichero, Karsten International ni Action.
->
-> *Unofficial Mac and Windows app for the Fichero A4 thermal printer sold at Action. The interface is in French.*
 
 ## Imprimantes compatibles
 
 | Imprimante | Nom Bluetooth | État |
 |---|---|---|
 | **Fichero A4, modèle 6181** | `FICHERO_6181` | ✅ Compatible |
-| Autres Fichero A4 (5622, 6897, L81) | variable | ❔ Non testées, pas encore prises en charge |
+| Autres Fichero A4 (5622, 6897, L81) | variable | ⚠️ Non testées, pas encore prises en charge |
 | Étiqueteuse Fichero 5836 (D11s) | `FICHERO_5836` | ❌ Voir [fichero-printer](https://github.com/0xMH/fichero-printer) |
 
 Le numéro du modèle s'affiche dans l'app, à côté du nom de l'imprimante. Votre modèle A4 n'est pas pris en charge ? [Signalez-le](https://github.com/Dilaaw/fichero-desktop/issues) avec son nom Bluetooth.
@@ -48,6 +48,8 @@ L'app n'est pas signée par un compte développeur payant : le système demande 
 
 Allumez l'imprimante : l'app la trouve et s'y connecte seule. Inutile de l'ajouter dans les réglages Bluetooth de l'ordinateur.
 
+L'app est en français ou en anglais, selon l'ordinateur. La langue se change dans les réglages.
+
 > [!IMPORTANT]
 > La version Windows est récente. Elle est compilée et testée automatiquement, mais **la liaison Bluetooth sous Windows n'a pas encore été essayée avec une vraie imprimante**. Vos retours sont les bienvenus.
 
@@ -57,6 +59,8 @@ Allumez l'imprimante : l'app la trouve et s'y connecte seule. Inutile de l'ajout
   <source media="(prefers-color-scheme: dark)" srcset="docs/accueil-sombre.webp">
   <img src="docs/accueil-clair.webp" alt="Accueil : modèles prêts à remplir">
 </picture>
+
+<br>
 
 - **Modèles prêts à remplir** : liste, lettre, affiche, Wi-Fi, colis, bordereau d'envoi, bon de livraison, semaine, cahier, étiquettes, prix, adresses, menu, bannière.
 - **Éditeur complet** : textes, images, formes, tableaux, QR codes, codes-barres EAN-13 et Code 128, dessin à la main. Plusieurs pages, repères d'alignement, annulation.
@@ -71,6 +75,8 @@ Allumez l'imprimante : l'app la trouve et s'y connecte seule. Inutile de l'ajout
   <source media="(prefers-color-scheme: dark)" srcset="docs/editeur-sombre.webp">
   <img src="docs/editeur-clair.webp" alt="Éditeur : un bordereau d'envoi avec code-barres">
 </picture>
+
+<br>
 
 ### Mac et Windows
 
@@ -141,6 +147,7 @@ cargo run --example trace 200 0 0       # échanges bruts, page blanche
 | `src/import/` | PDF, documents, images et polices, par système |
 | `src/table.rs` | Tableaux Excel et CSV, sans dépendance |
 | `src/codes.rs` | QR, EAN-13, Code 128 |
+| `src/lang.rs`, `ui/js/en.js` | Choix de la langue et textes anglais |
 | `src/api.rs`, `src/store.rs` | Routes internes et documents |
 | `src/main.rs`, `src/shell/` | Fenêtre et intégration, par système |
 | `ui/js/solid.js`, `ui/js/machine.js` | Moteur 3D (WebGL 2) et imprimante en volume |

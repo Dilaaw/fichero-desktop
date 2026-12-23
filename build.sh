@@ -18,7 +18,7 @@ else
   cp target/release/fichero "$app/Contents/MacOS/fichero"
 fi
 cp macos/Info.plist "$app/Contents/Info.plist"
-cp macos/icon.icns "$app/Contents/Resources/icon.icns"
+cp -R macos/icon.icns macos/en.lproj macos/fr.lproj "$app/Contents/Resources/"
 # Identité fixe : sans elle, macOS lie l'autorisation Bluetooth à cette version précise et la redemande à chaque mise à jour
 id=$(plutil -extract CFBundleIdentifier raw macos/Info.plist)
 codesign --force --sign - --requirements "=designated => identifier \"$id\"" "$app"

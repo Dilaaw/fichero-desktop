@@ -2,9 +2,11 @@
 
 use std::path::PathBuf;
 
+use fichero::lang::Lang;
 use tao::event_loop::EventLoopProxy;
 use tao::platform::windows::{IconExtWindows, WindowBuilderExtWindows, WindowExtWindows};
 use tao::window::{Icon, Theme, Window, WindowBuilder};
+use windows::System::UserProfile::GlobalizationPreferences;
 use windows::Win32::Foundation::{COLORREF, ERROR_ALREADY_EXISTS, GetLastError, HWND};
 use windows::Win32::Graphics::Dwm::{DWMWA_CAPTION_COLOR, DwmSetWindowAttribute};
 use windows::Win32::System::Threading::{CreateMutexW, INFINITE, WaitForSingleObject};
@@ -82,4 +84,12 @@ pub fn service() -> Option<bool> {
     None
 }
 
-pub fn set_service(_: bool) {}
+pub fn set_service(_: bool, _: Lang) {}
+
+/// Pas de barre de menus à traduire.
+pub fn speak(_: Lang) {}
+
+/// Première langue choisie dans les paramètres de Windows.
+pub fn locale() -> String {
+    GlobalizationPreferences::Languages().and_then(|l| l.GetAt(0)).map(|l| l.to_string()).unwrap_or_default()
+}

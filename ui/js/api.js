@@ -1,4 +1,6 @@
 // Liaison avec le moteur Rust.
+import { tr } from './lang.js';
+
 const read = async (r) => {
   const data = await r.json();
   if (!r.ok) throw new Error(data.error);
@@ -36,11 +38,11 @@ export function setPref(key, value) {
 export const prefsSaved = () => saving;
 
 const ERRORS = {
-  locked: 'Ce PDF est protégé par un mot de passe.',
-  unreadable: 'Ce fichier ne peut pas être ouvert.',
-  word: 'Enregistrez ce document en PDF, puis ouvrez-le.',
-  table: 'Exportez ce tableau en Excel (.xlsx) ou en CSV.',
-  empty: 'Ce tableau est vide.',
-  disk: "L'enregistrement a échoué. Vérifiez l'espace disque.",
+  locked: tr('Ce PDF est protégé par un mot de passe.'),
+  unreadable: tr('Ce fichier ne peut pas être ouvert.'),
+  word: tr('Enregistrez ce document en PDF, puis ouvrez-le.'),
+  table: tr('Exportez ce tableau en Excel (.xlsx) ou en CSV.'),
+  empty: tr('Ce tableau est vide.'),
+  disk: tr("L'enregistrement a échoué. Vérifiez l'espace disque."),
 };
-export const explain = (e) => ERRORS[e?.message ?? e] ?? "L'opération a échoué.";
+export const explain = (e) => ERRORS[e?.message ?? e] ?? tr("L'opération a échoué.");

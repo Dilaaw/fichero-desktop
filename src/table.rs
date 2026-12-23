@@ -1,9 +1,11 @@
-//! Lecture des tableaux (Excel et CSV). Les valeurs sont rendues comme Excel les affiche en français.
+//! Lecture des tableaux (Excel et CSV). Les valeurs sont rendues comme Excel les affiche dans la langue de l'app.
 
 use std::collections::HashMap;
 use std::io::Read;
 
 use flate2::read::DeflateDecoder;
+
+use crate::lang::{Lang, Locale};
 
 /// Au-delà, les lignes sont laissées de côté et l'interface le dit.
 pub const MAX_ROWS: usize = 2000;
@@ -25,10 +27,10 @@ pub struct Table {
     pub more: bool,
 }
 
-pub fn read(bytes: &[u8], ext: &str) -> Result<Table, Error> {
+pub fn read(bytes: &[u8], ext: &str, locale: Locale) -> Result<Table, Error> {
     let ext = ext.to_ascii_lowercase();
     let rows = if bytes.starts_with(b"PK") {
-        workbook(bytes).ok_or(Error::Format)?
+        workbook(bytes, locale).ok_or(Error::Format)?
     } else if matches!(ext.as_str(), "csv" | "tsv" | "txt") {
         csv(&decode(bytes))
     } else {
@@ -273,7 +275,7 @@ fn unescape(s: &str) -> String {
 }
 
 /// Première feuille visible du classeur.
-fn workbook(bytes: &[u8]) -> Option<Vec<Vec<String>>> {
+fn workbook(bytes: &[u8], locale: Locale) -> Option<Vec<Vec<String>>> {
     let zip = Zip::open(bytes)?;
     let book = zip.text("xl/workbook.xml")?;
     let (mut target, mut base1904) = (None, false);
@@ -299,8 +301,8 @@ fn workbook(bytes: &[u8]) -> Option<Vec<Vec<String>>> {
     };
     let sheet = zip.text(&path)?;
     let shared = zip.text("xl/sharedStrings.xml").map(|s| strings(&s)).unwrap_or_default();
-    let formats = zip.text("xl/styles.xml").map(|s| styles(&s)).unwrap_or_default();
-    Some(cells(&sheet, &shared, &formats, base1904))
+    let formats = zip.text("xl/styles.xml").map(|s| styles(&s, locale)).unwrap_or_default();
+    Some(cells(&sheet, &shared, &formats, base1904, locale))
 }
 
 /// Textes partagés, sans les annotations phonétiques.
@@ -322,7 +324,7 @@ fn strings(xml: &str) -> Vec<String> {
 }
 
 /// Format de nombre de chaque style de cellule.
-fn styles(xml: &str) -> Vec<String> {
+fn styles(xml: &str, locale: Locale) -> Vec<String> {
     let (mut custom, mut out, mut inside) = (HashMap::new(), vec![], false);
     for x in Scan(xml) {
         match x {
@@ -333,7 +335,7 @@ fn styles(xml: &str) -> Vec<String> {
             Xml::Close("cellXfs") => inside = false,
             Xml::Open("xf", a, _) if inside => {
                 let id = attr(a, "numFmtId").unwrap_or_default();
-                out.push(custom.get(&id).cloned().unwrap_or_else(|| builtin(&id).into()));
+                out.push(custom.get(&id).cloned().unwrap_or_else(|| builtin(&id, locale)));
             }
             _ => {}
         }
@@ -341,17 +343,23 @@ fn styles(xml: &str) -> Vec<String> {
     out
 }
 
-/// Formats intégrés, dans leur version française.
-fn builtin(id: &str) -> &'static str {
+/// Formats intégrés, tels qu'Excel les adapte à la région.
+fn builtin(id: &str, locale: Locale) -> String {
+    let price = |number: &str| match locale.lang() {
+        Lang::Fr => format!("{number} \"{}\"", locale.currency()),
+        Lang::En => format!("\"{}\"{number}", locale.currency()),
+    };
+    let us = locale.american();
     match id {
         "1" => "0",
         "2" => "0.00",
         "3" | "37" | "38" | "41" => "#,##0",
         "4" | "39" | "40" | "43" => "#,##0.00",
-        "5" | "6" | "42" => "#,##0 \"€\"",
-        "7" | "8" | "44" => "#,##0.00 \"€\"",
+        "5" | "6" | "42" => return price("#,##0"),
+        "7" | "8" | "44" => return price("#,##0.00"),
         "9" => "0%",
         "10" => "0.00%",
+        "14" if us => "m/d/yyyy",
         "14" => "dd/mm/yyyy",
         "15" => "d-mmm-yy",
         "16" => "d-mmm",
@@ -360,16 +368,18 @@ fn builtin(id: &str) -> &'static str {
         "19" => "h:mm:ss AM/PM",
         "20" => "hh:mm",
         "21" => "hh:mm:ss",
+        "22" if us => "m/d/yyyy h:mm",
         "22" => "dd/mm/yyyy hh:mm",
         "45" => "mm:ss",
         "46" => "[h]:mm:ss",
         "47" => "mm:ss",
         _ => "General",
     }
+    .into()
 }
 
 /// Les lignes et colonnes masquées ou filtrées dans Excel ne sont pas reprises.
-fn cells(xml: &str, shared: &[String], formats: &[String], base1904: bool) -> Vec<Vec<String>> {
+fn cells(xml: &str, shared: &[String], formats: &[String], base1904: bool, locale: Locale) -> Vec<Vec<String>> {
     let (mut rows, mut row, mut hidden, mut cols) = (vec![], vec![], false, vec![]);
     let (mut col, mut kind, mut style) = (0, String::new(), 0);
     let (mut value, mut on, mut phonetic) = (String::new(), false, false);
@@ -406,9 +416,15 @@ fn cells(xml: &str, shared: &[String], formats: &[String], base1904: bool) -> Ve
                 }
                 let text = match kind.as_str() {
                     "s" => value.trim().parse::<usize>().ok().and_then(|i| shared.get(i).cloned()).unwrap_or_default(),
-                    "b" => if value.trim() == "1" { "VRAI" } else { "FAUX" }.into(),
+                    "b" => match (locale.lang(), value.trim() == "1") {
+                        (Lang::Fr, true) => "VRAI",
+                        (Lang::Fr, false) => "FAUX",
+                        (Lang::En, true) => "TRUE",
+                        (Lang::En, false) => "FALSE",
+                    }
+                    .into(),
                     "" | "n" => match value.trim().parse::<f64>() {
-                        Ok(v) => show(v, formats.get(style).map_or("General", String::as_str), base1904),
+                        Ok(v) => show(v, formats.get(style).map_or("General", String::as_str), base1904, locale),
                         Err(_) => value.clone(),
                     },
                     _ => value.clone(),
@@ -440,31 +456,37 @@ fn column(cell: &str) -> Option<usize> {
 /// Espace insécable : un prix ne se coupe pas en deux lignes.
 const NBSP: char = '\u{A0}';
 
+/// Signe décimal et séparateur de milliers.
+fn marks(lang: Lang) -> (char, char) {
+    if lang == Lang::Fr { (',', NBSP) } else { ('.', ',') }
+}
+
 /// Nombre tel qu'Excel l'affiche avec ce format.
-fn show(v: f64, code: &str, base1904: bool) -> String {
+fn show(v: f64, code: &str, base1904: bool, locale: Locale) -> String {
+    let lang = locale.lang();
     let parts = sections(code);
     let negative = v < 0.0 && parts.len() > 1;
     let part = match parts.len() {
-        0 => return general(v),
+        0 => return general(v, lang),
         1 => &parts[0],
         n if n > 2 && v == 0.0 => &parts[2],
         _ if v < 0.0 => &parts[1],
         _ => &parts[0],
     };
-    let tokens = tokens(part);
+    let tokens = tokens(part, locale);
     if tokens.iter().any(|t| matches!(t, Token::Date(..))) {
-        return if v < 0.0 { general(v) } else { date(v, &tokens, base1904) };
+        return if v < 0.0 { general(v, lang) } else { date(v, &tokens, base1904, named(part).unwrap_or(lang)) };
     }
     let digits = tokens.iter().any(|t| matches!(t, Token::Digit(_)));
     if tokens.iter().any(|t| matches!(t, Token::General)) || (!digits && part.contains('@')) {
         let lit = |t: &Token| match t {
             Token::Lit(s) => s.clone(),
-            Token::General => general(if negative { -v } else { v }),
+            Token::General => general(if negative { -v } else { v }, lang),
             _ => String::new(),
         };
-        return if digits || part.contains('@') { general(v) } else { tokens.iter().map(lit).collect::<String>().trim().into() };
+        return if digits || part.contains('@') { general(v, lang) } else { tokens.iter().map(lit).collect::<String>().trim().into() };
     }
-    let text = number(v.abs(), &tokens);
+    let text = number(v.abs(), &tokens, lang);
     // Avec une seule section, le signe est ajouté devant.
     let sign = if v < 0.0 && !negative && text.bytes().any(|b| (b'1'..=b'9').contains(&b)) { "-" } else { "" };
     format!("{sign}{}", text.trim())
@@ -504,9 +526,30 @@ enum Token {
     General,
 }
 
-fn tokens(code: &str) -> Vec<Token> {
+/// Langue imposée par le format, comme « [$-40C] » ou « [$-fr-FR] ».
+fn named(code: &str) -> Option<Lang> {
+    let tag = code.split("[$").skip(1).find_map(|s| s.split(']').next()?.split_once('-'))?.1;
+    let known = |id: &str| u32::from_str_radix(id, 16).ok().map(|n| n & 0x3FF);
+    match tag.get(..2)?.to_ascii_lowercase().as_str() {
+        "fr" => Some(Lang::Fr),
+        "en" => Some(Lang::En),
+        _ => match known(tag.split(',').next()?)? {
+            0x0C => Some(Lang::Fr),
+            0x09 => Some(Lang::En),
+            _ => None,
+        },
+    }
+}
+
+fn tokens(code: &str, locale: Locale) -> Vec<Token> {
     // Formats « date longue » et « heure » du système.
-    let code = if code.contains("[$-F800]") { "dddd d mmmm yyyy" } else if code.contains("[$-F400]") { "hh:mm:ss" } else { code };
+    let code = match locale.american() {
+        true if code.contains("[$-F800]") => "dddd, mmmm d, yyyy",
+        true if code.contains("[$-F400]") => "h:mm:ss AM/PM",
+        _ if code.contains("[$-F800]") => "dddd d mmmm yyyy",
+        _ if code.contains("[$-F400]") => "hh:mm:ss",
+        _ => code,
+    };
     let mut out = vec![];
     let c: Vec<char> = code.chars().collect();
     let mut i = 0;
@@ -589,16 +632,17 @@ fn fixed(v: f64, dec: usize) -> (String, String) {
 }
 
 /// Format « Standard » : au plus dix chiffres, sans exposant pour ne pas abîmer un code-barres.
-fn general(v: f64) -> String {
+fn general(v: f64, lang: Lang) -> String {
     let room = fixed(v.abs(), 0).0.len().max(1);
     let (a, b) = fixed(v.abs(), 10usize.saturating_sub(room));
     let b = b.trim_end_matches('0');
     let sign = if v < 0.0 && !(a.is_empty() && b.is_empty()) { "-" } else { "" };
     let a = if a.is_empty() { "0" } else { &a };
-    if b.is_empty() { format!("{sign}{a}") } else { format!("{sign}{a},{b}") }
+    if b.is_empty() { format!("{sign}{a}") } else { format!("{sign}{a}{}{b}", marks(lang).0) }
 }
 
-fn number(v: f64, tokens: &[Token]) -> String {
+fn number(v: f64, tokens: &[Token], lang: Lang) -> String {
+    let (comma, thousands) = marks(lang);
     let point = tokens.iter().position(|t| *t == Token::Point).unwrap_or(tokens.len());
     let is_digit = |t: &Token| matches!(t, Token::Digit(_));
     let last = tokens.iter().rposition(is_digit).unwrap_or(0);
@@ -617,7 +661,7 @@ fn number(v: f64, tokens: &[Token]) -> String {
         if let Some(d) = digit.or((zero == '0').then_some('0')) {
             out.push(d);
             if group && right > 0 && right.is_multiple_of(3) {
-                out.push(NBSP);
+                out.push(thousands);
             }
         }
     };
@@ -638,7 +682,7 @@ fn number(v: f64, tokens: &[Token]) -> String {
                 }
                 shown += 1;
             }
-            Token::Point if keep > 0 => out.push(','),
+            Token::Point if keep > 0 => out.push(comma),
             Token::Percent => out.push('%'),
             Token::Lit(s) => out.push_str(&s.replace(' ', "\u{A0}")),
             _ => {}
@@ -659,10 +703,28 @@ fn civil(days: i64) -> (i64, usize, i64) {
     (yoe + era * 400 + i64::from(month <= 2), month as usize, doy - (153 * mp + 2) / 5 + 1)
 }
 
-fn date(v: f64, tokens: &[Token], base1904: bool) -> String {
-    const MONTHS: [&str; 12] = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
-    const SHORT: [&str; 12] = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
-    const DAYS: [&str; 7] = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
+struct Names {
+    months: [&'static str; 12],
+    short: [&'static str; 12],
+    days: [&'static str; 7],
+    /// Point des jours abrégés.
+    dot: &'static str,
+}
+const FRENCH: Names = Names {
+    months: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
+    short: ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."],
+    days: ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"],
+    dot: ".",
+};
+const ENGLISH: Names = Names {
+    months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+    short: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+    days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+    dot: "",
+};
+
+fn date(v: f64, tokens: &[Token], base1904: bool, lang: Lang) -> String {
+    let names = if lang == Lang::Fr { &FRENCH } else { &ENGLISH };
     let total = (v * 86400.0).round() as i64;
     let (serial, time) = (total.div_euclid(86400), total.rem_euclid(86400));
     // Excel compte un 29 février 1900 qui n'a pas existé.
@@ -684,8 +746,8 @@ fn date(v: f64, tokens: &[Token], base1904: bool) -> String {
             Token::Date('y', n, _) => out.push_str(&if *n > 2 { pad(year, 4) } else { pad(year.rem_euclid(100), 2) }),
             Token::Date('d', n, _) => match n {
                 1 | 2 => out.push_str(&pad(day, *n)),
-                3 => out.extend(DAYS[weekday].chars().take(3).chain(['.'])),
-                _ => out.push_str(DAYS[weekday]),
+                3 => out.extend(names.days[weekday].chars().take(3).chain(names.dot.chars())),
+                _ => out.push_str(names.days[weekday]),
             },
             Token::Date('h', n, _) => {
                 let h = time / 3600;
@@ -696,9 +758,9 @@ fn date(v: f64, tokens: &[Token], base1904: bool) -> String {
             Token::Date('m', n, _) if *n < 3 && (near(i, true) == Some('h') || near(i, false) == Some('s')) => out.push_str(&pad(time / 60 % 60, *n)),
             Token::Date('m', n, _) => match n {
                 1 | 2 => out.push_str(&pad(month as i64, *n)),
-                3 => out.push_str(SHORT[month - 1]),
-                5 => out.extend(MONTHS[month - 1].chars().take(1).flat_map(char::to_uppercase)),
-                _ => out.push_str(MONTHS[month - 1]),
+                3 => out.push_str(names.short[month - 1]),
+                5 => out.extend(names.months[month - 1].chars().take(1).flat_map(char::to_uppercase)),
+                _ => out.push_str(names.months[month - 1]),
             },
             Token::Noon => out.push_str(if time < 43200 { "AM" } else { "PM" }),
             Token::Lit(s) => out.push_str(s),
@@ -713,6 +775,16 @@ fn date(v: f64, tokens: &[Token], base1904: bool) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn fr() -> Locale {
+        Locale::choose("fr-FR", None)
+    }
+    fn read(bytes: &[u8], ext: &str) -> Result<Table, Error> {
+        super::read(bytes, ext, fr())
+    }
+    fn show(v: f64, code: &str, base1904: bool) -> String {
+        super::show(v, code, base1904, fr())
+    }
 
     /// Archive non compressée : assez pour vérifier la lecture.
     fn zip(files: &[(&str, &str)]) -> Vec<u8> {
@@ -838,6 +910,30 @@ mod tests {
     }
 
     #[test]
+    fn english_follows_its_own_rules() {
+        let s = |tag: &str, v: f64, code: &str| super::show(v, code, false, Locale::choose(tag, None)).replace(NBSP, " ");
+        assert_eq!(s("en-GB", 1234567.891, "#,##0.00"), "1,234,567.89");
+        assert_eq!(s("en-GB", 1.0 / 3.0, "General"), "0.333333333");
+        assert_eq!(s("en-US", 12.0, "[$$-409]#,##0.00"), "$12.00");
+        assert_eq!(s("en-GB", 46378.0, "d-mmm-yy"), "22-Dec-26");
+        assert_eq!(s("en-GB", 46378.0, "ddd d mmmm"), "Tue 22 December");
+        assert_eq!(s("en-GB", 46378.0, "[$-F800]dddd\\,\\ mmmm\\ dd\\,\\ yyyy"), "Tuesday 22 December 2026");
+        assert_eq!(s("en-US", 46378.0, "[$-F800]dddd\\,\\ mmmm\\ dd\\,\\ yyyy"), "Tuesday, December 22, 2026");
+        assert_eq!(s("en-US", 0.5625, "[$-F400]h:mm:ss\\ AM/PM"), "1:30:00 PM");
+        // Un format peut imposer sa langue.
+        assert_eq!(s("en-GB", 46378.0, "[$-40C]d\\ mmmm\\ yyyy;@"), "22 décembre 2026");
+        assert_eq!(s("fr-FR", 46378.0, "[$-809]d\\ mmmm\\ yyyy;@"), "22 December 2026");
+        assert_eq!(s("fr-FR", 46378.0, "[$-en-US]mmmm\\ d\\,\\ yyyy;@"), "December 22, 2026");
+        let b = |tag, id, v| s(tag, v, &builtin(id, Locale::choose(tag, None)));
+        assert_eq!(b("en-US", "14", 46378.0), "12/22/2026");
+        assert_eq!(b("en-GB", "14", 46378.0), "22/12/2026");
+        assert_eq!(b("en-US", "44", 4.5), "$4.50");
+        assert_eq!(b("en-GB", "7", 1204.5), "£1,204.50");
+        assert_eq!(b("nl-NL", "7", 4.5), "€4.50");
+        assert_eq!(b("fr-FR", "7", 1204.5), "1 204,50 €");
+    }
+
+    #[test]
     fn damaged_files_never_crash() {
         let book = zip(&[("xl/workbook.xml", "<workbook><sheets><sheet r:id='a'/></sheets></workbook>"), ("xl/worksheets/sheet1.xml", "<worksheet><row><c r='ZZZZZZZZZZZZZZZZZ1'><v>1</v></c><c r='A1' t='s'><v>99</v></c></row></worksheet>")]);
         for n in 0..book.len() {
@@ -851,7 +947,7 @@ mod tests {
         for text in ["é", "sep", "sepé", "sep=", "sep=\n", "aéé\n", "\"", "\"\"\"", "é;\"\n"] {
             let _ = read(text.as_bytes(), "csv");
         }
-        for code in ["\"", "[", "[$", "\\", "_", ";", ";;;;", "0.", ".", "0,", "%", "mmmmmm", "[h", "0.0.0", "?/?", "0.00E+00", "é"] {
+        for code in ["\"", "[", "[$", "\\", "_", ";", ";;;;", "0.", ".", "0,", "%", "mmmmmm", "[h", "[$-", "[$-é]d", "[$-FFFFFFFFFFF]d", "0.0.0", "?/?", "0.00E+00", "é"] {
             for v in [0.0, -1.0, 1e300, -1e300, 1e-300, f64::NAN, f64::INFINITY] {
                 let _ = show(v, code, false);
             }

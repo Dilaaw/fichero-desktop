@@ -1,5 +1,6 @@
 // Fenêtre d'impression : l'aperçu montre exactement les points envoyés à l'imprimante.
 import { explain, post, pref, printer, setPref, signal } from './api.js';
+import { percent, tr } from './lang.js';
 import { pageSize, resize } from './model.js';
 import { stage } from './machine.js';
 import { formatFields, sheetOf, sizeOf } from './paper.js';
@@ -59,7 +60,7 @@ export function openPrint(doc, currentPage = 0, at = 0) {
   const canvas = h('canvas');
   const paper = h('div.proof', {}, canvas), feed = h('div.feed', {}, paper);
   const count = h('span');
-  const prev = iconButton('prev', 'Page précédente', () => flip(-1)), next = iconButton('next', 'Page suivante', () => flip(1));
+  const prev = iconButton('prev', tr('Page précédente'), () => flip(-1)), next = iconButton('next', tr('Page suivante'), () => flip(1));
   const flip = (d) => { shown = Math.max(0, Math.min(total - 1, shown + d)); preview(); };
 
   let ticket = 0;
@@ -100,9 +101,9 @@ export function openPrint(doc, currentPage = 0, at = 0) {
   function drawExtent() {
     const bound = (v, label, set) => number(v, { min: 1, max: total, buttons: false, label }, (x) => { set(Math.round(x)); ready(); });
     const range = h('div.range', { hidden: scope !== 'range' },
-      h('label', {}, 'De', bound(from, 'Du numéro', (v) => { from = v; })),
-      h('label', {}, 'à', bound(to, 'Au numéro', (v) => { to = v; })));
-    extent.replaceChildren(segmented([['all', 'Toutes'], ['one', 'Actuelle'], ['range', 'Plage']], scope, (v) => { scope = v; range.hidden = v !== 'range'; ready(); }), range, warn);
+      h('label', {}, tr('De'), bound(from, tr('Du numéro'), (v) => { from = v; })),
+      h('label', {}, tr('à'), bound(to, tr('Au numéro'), (v) => { to = v; })));
+    extent.replaceChildren(segmented([['all', tr('Toutes')], ['one', tr('Actuelle')], ['range', tr('Plage')]], scope, (v) => { scope = v; range.hidden = v !== 'range'; ready(); }), range, warn);
   }
   const warn = h('p.warn', { hidden: true });
   /** Un code impossible à encoder resterait blanc : on le dit avant d'imprimer. */
@@ -115,25 +116,26 @@ export function openPrint(doc, currentPage = 0, at = 0) {
       for (const [k, p] of batch) if (p.objects.some((o) => o.value && code(o) === null) && wrong.at(-1) !== k + 1) wrong.push(k + 1);
     }
     warn.hidden = !wrong.length;
-    warn.textContent = `Code illisible : ligne${wrong.length > 1 ? 's' : ''} ${wrong.slice(0, 6).join(', ')}${wrong.length > 6 ? '…' : ''}`;
+    const list = { rows: wrong.slice(0, 6).join(', ') + (wrong.length > 6 ? '…' : '') };
+    warn.textContent = wrong.length > 1 ? tr('Code illisible : lignes {rows}', list) : tr('Code illisible : ligne {rows}', list);
   }
   const lists = amounts(doc.data);
-  const share = lists.length ? select([['', 'Autant pour tous'], ...lists.map(([i, name]) => [String(i), `Selon « ${name} »`])], by, (v) => {
+  const share = lists.length ? select([['', tr('Autant pour tous')], ...lists.map(([i, name]) => [String(i), tr('Selon « {name} »', { name })])], by, (v) => {
     const leaf = leaves[shown];
     by = v;
     spread();
     shown = Math.max(0, leaves.findIndex((l) => l.at >= leaf.at && l.page === leaf.page));
     from = 1; to = total;
     drawExtent(); preview(); ready();
-  }, 'Exemplaires par ligne') : null;
+  }, tr('Exemplaires par ligne')) : null;
   const mirrorToggle = h('div');
-  const drawMirror = () => mirrorToggle.replaceChildren(row('Miroir', toggle(mirror, (v) => { mirror = v; preview(); }, 'Miroir')));
+  const drawMirror = () => mirrorToggle.replaceChildren(row(tr('Miroir'), toggle(mirror, (v) => { mirror = v; preview(); }, tr('Miroir'))));
   drawMirror();
 
   const papers = paperPicker('print', ['sheet', 'roll', 'tattoo'], media, (v) => { media = v; if (v !== 'tattoo') setPref('media', v); mirror = v === 'tattoo'; drawMirror(); drawFormat(); }, (k) => sizes[k === 'roll' ? 'roll' : 'sheet']);
   const format = h('div.fields'), place = h('div.fields');
   const drawPlace = () => place.replaceChildren(...(out.w * DOTS < HEAD
-    ? [row('Position', segmented([['left', null, 'left', 'À gauche'], ['center', null, 'center', 'Au centre'], ['right', null, 'right', 'À droite']], side(), (v) => { setPref('side', v); preview(); }))] : []));
+    ? [row('Position', segmented([['left', null, 'left', tr('À gauche')], ['center', null, 'center', tr('Au centre')], ['right', null, 'right', tr('À droite')]], side(), (v) => { setPref('side', v); preview(); }))] : []));
   const relay = () => { lay(); drawPlace(); preview(); };
   function drawFormat() {
     const k = kind();
@@ -141,26 +143,26 @@ export function openPrint(doc, currentPage = 0, at = 0) {
     relay();
   }
 
-  const go = h('button.primary.large', { type: 'button', onClick: () => start() }, 'Imprimer');
-  const stop = h('button.btn.large', { type: 'button', hidden: true, onClick: () => { if (over) return close(); stop.disabled = halted = true; post('/api/printer/cancel'); } }, 'Annuler');
+  const go = h('button.primary.large', { type: 'button', onClick: () => start() }, tr('Imprimer'));
+  const stop = h('button.btn.large', { type: 'button', hidden: true, onClick: () => { if (over) return close(); stop.disabled = halted = true; post('/api/printer/cancel'); } }, tr('Annuler|impression'));
   const bar = h('div.bar-track', { hidden: true }, h('i'));
   const chooser = h('div.chooser');
   let shape;
   function drawChooser(s) {
     const list = usable(s).map((d) => [d.id, nameOf(d)]);
     const shown = list.length > 1 || (list.length && ['choose', 'paused'].includes(s.link));
-    if (shown && !s.id) list.unshift(['', 'Choisir…']);
+    if (shown && !s.id) list.unshift(['', tr('Choisir…')]);
     if (shape === (shape = JSON.stringify([shown, s.id, list]))) return;
-    chooser.replaceChildren(...(shown ? [section('Imprimante', select(list, s.id, (id) => id && connect(id), 'Imprimante'))] : []));
+    chooser.replaceChildren(...(shown ? [section(tr('Imprimante'), select(list, s.id, (id) => id && connect(id), tr('Imprimante')))] : []));
   }
   const settings = h('div.settings', {}, chooser,
     section('Copies', number(1, { min: 1, max: 99, label: 'Copies' }, (v) => { copies = Math.round(v); ready(); }), share),
-    total > 1 && section(series && doc.pages.length === 1 ? 'Série' : 'Pages', extent),
-    section('Papier', papers, format, mirrorToggle),
-    section('Intensité', slider(pref('density', 2), { min: 0, max: 4, step: 1, label: 'Intensité' }, (v) => setPref('density', v))));
-  const box = h('div.print', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Imprimer' },
+    total > 1 && section(series && doc.pages.length === 1 ? tr('Série') : 'Pages', extent),
+    section(tr('Papier'), papers, format, mirrorToggle),
+    section(tr('Intensité'), slider(pref('density', 2), { min: 0, max: 4, step: 1, label: tr('Intensité') }, (v) => setPref('density', v))));
+  const box = h('div.print', { role: 'dialog', 'aria-modal': 'true', 'aria-label': tr('Imprimer') },
     h('div.preview', {}, feed, h('div.slot'), total > 1 && h('div.pager', {}, prev, count, next)),
-    h('div.side', {}, iconButton('close', 'Fermer', close, { class: 'close' }), settings, h('footer', {}, bar, stop, go)));
+    h('div.side', {}, iconButton('close', tr('Fermer'), close, { class: 'close' }), settings, h('footer', {}, bar, stop, go)));
   const modal = h('div.modal', {}, box);
   modal.addEventListener('pointerdown', (e) => { if (e.target === modal) close(); });
   const onKey = (e) => {
@@ -198,7 +200,7 @@ export function openPrint(doc, currentPage = 0, at = 0) {
         const bits = await s.bits();
         if (halted) break;
         await post(`/api/page/${id}`, bits);
-        if (sheets.length > 20) count.textContent = `Préparation ${Math.round(((i + 1) / sheets.length) * 100)} %`;
+        if (sheets.length > 20) count.textContent = tr('Préparation {done}', { done: percent(Math.round(((i + 1) / sheets.length) * 100)) });
       }
       if (halted) { job = null; await post(`/api/page/${id}/drop`); idle(); preview(); return; }
       await post('/api/print', JSON.stringify({ job: id, order, density: pref('density', 2), paper: media }));
@@ -228,7 +230,7 @@ export function openPrint(doc, currentPage = 0, at = 0) {
     show?.progress(percent / 100);
     box.classList.add('running');
     go.hidden = true; stop.hidden = bar.hidden = false;
-    stop.textContent = cancelling ? 'Annulation…' : 'Annuler';
+    stop.textContent = cancelling ? tr('Annulation…') : tr('Annuler|impression');
     box.style.setProperty('--done', percent / 100);
   }
   function idle() {
@@ -238,7 +240,7 @@ export function openPrint(doc, currentPage = 0, at = 0) {
     const why = obstacle(printer.value);
     const n = amount();
     go.disabled = !!why || !n;
-    go.textContent = why ?? (series ? `Imprimer (${n})` : 'Imprimer');
+    go.textContent = why ?? (series ? tr('Imprimer ({n})', { n }) : tr('Imprimer'));
   }
   const ready = () => { if (!job && !over) idle(); };
   const offs = [
@@ -253,7 +255,7 @@ export function openPrint(doc, currentPage = 0, at = 0) {
     outcome.on((o) => {
       if (!o || o.id !== job) return;
       job = null;
-      if (o.end === 'done') { over = true; running(100); stop.textContent = 'Terminé'; show?.finish(); setTimeout(close, show ? 2200 : 700); } else { idle(); preview(); if (o.end !== 'cancelled') toast(FAULTS[o.end] ?? explain(o.end)); }
+      if (o.end === 'done') { over = true; running(100); stop.textContent = tr('Terminé'); show?.finish(); setTimeout(close, show ? 2200 : 700); } else { idle(); preview(); if (o.end !== 'cancelled') toast(FAULTS[o.end] ?? explain(o.end)); }
     }, false),
   ];
   function close() {

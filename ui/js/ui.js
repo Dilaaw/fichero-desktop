@@ -1,5 +1,6 @@
 // Composants partagés.
 import { icon } from './icons.js';
+import { POINT, tr } from './lang.js';
 export { icon };
 
 /** Crée un élément. `class`, `style`, `dataset`, `onX` et attributs ; les enfants vides sont ignorés. */
@@ -82,7 +83,7 @@ export function slider(value, { min, max, step = 1, neutral, label }, onInput) {
 
 /** Champ numérique : saisie, flèches du clavier et boutons. */
 export function number(value, { min = 0, max = 9999, step = 1, unit = '', label, buttons = true }, onChange) {
-  const show = (v) => String(+v.toFixed(1)).replace('.', ',');
+  const show = (v) => String(+v.toFixed(1)).replace('.', POINT);
   const input = h('input', { type: 'text', inputmode: 'decimal', 'aria-label': label });
   input.value = show(value);
   const set = (v) => {
@@ -98,7 +99,7 @@ export function number(value, { min = 0, max = 9999, step = 1, unit = '', label,
     if (e.key === 'Enter') input.blur();
   });
   const bump = (d, ico, name) => h('button', { type: 'button', tabindex: '-1', 'aria-label': name, onClick: () => set(value + d) }, icon(ico));
-  const el = h('div.number', {}, buttons && bump(-step, 'minus', 'Moins'), input, unit && h('span.unit', {}, unit), buttons && bump(step, 'plus', 'Plus'));
+  const el = h('div.number', {}, buttons && bump(-step, 'minus', tr('Moins')), input, unit && h('span.unit', {}, unit), buttons && bump(step, 'plus', tr('Plus')));
   el.set = (v) => { value = v; if (document.activeElement !== input) input.value = show(v); };
   return el;
 }

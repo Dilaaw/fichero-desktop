@@ -1,4 +1,5 @@
 // Série : chaque ligne d'un tableau donne un exemplaire de la page. Dans le document, `{Nom}` cite une colonne.
+import { LOCALE, tr } from './lang.js';
 import { uid } from './model.js';
 
 const TOKEN = /\{([^{}\n]+)\}/g;
@@ -8,12 +9,14 @@ function parse(data) {
   let p = read.get(data);
   if (!p) {
     const index = new Map(), cols = (data.rows[0] ?? []).map((title, i) => {
-      const base = (data.head && title.replace(/[{}]/g, '').replace(/\s+/g, ' ').trim()) || `Colonne ${i + 1}`;
+      const base = (data.head && title.replace(/[{}]/g, '').replace(/\s+/g, ' ').trim()) || tr('Colonne {n}', { n: i + 1 });
       let name = base;
       for (let n = 2; index.has(name.toLowerCase()); n++) name = `${base} ${n}`;
       index.set(name.toLowerCase(), i);
       return name;
     });
+    // Un document écrit dans l'autre langue garde ses colonnes sans titre.
+    cols.forEach((_, i) => { for (const word of ['colonne', 'column']) if (!index.has(`${word} ${i + 1}`)) index.set(`${word} ${i + 1}`, i); });
     read.set(data, (p = { cols, index, rows: data.head ? data.rows.slice(1) : data.rows }));
   }
   return p;
@@ -31,8 +34,9 @@ export function series({ name, rows }) {
 export function filler(doc, { at = 0, n = 1, now = new Date() } = {}) {
   const p = doc.data && parse(doc.data), record = p?.rows[at] ?? [];
   const fixed = {
-    date: () => now.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }),
-    heure: () => now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+    date: () => now.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' }),
+    heure: () => now.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }),
+    time: () => fixed.heure(),
     n: () => String(n),
   };
   return (text) => !text?.includes('{') ? text : text.split('\n').flatMap((line) => {

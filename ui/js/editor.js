@@ -1,6 +1,7 @@
 // Éditeur de pages : sélection, gestes, saisie, zoom.
 import { explain, post, pref, setPref } from './api.js';
 import { inspector } from './inspector.js';
+import { POINT, percent, tr } from './lang.js';
 import { bounds, edge, make, newPage, openSize, openStore, pageSize, scale, uid, union } from './model.js';
 import { mod } from './platform.js';
 import { cellText, cellTop, codeText, drawPage, fill, filled, fontCss, rowBox, textBox, textHeight, trace, whenReady } from './render.js';
@@ -26,34 +27,34 @@ export function openEditor(root, doc, { onPrint, onHome, chip }) {
 
   /* ---------- Structure ---------- */
 
-  const name = h('input.doc-name', { type: 'text', 'aria-label': 'Nom du document', spellcheck: 'false' });
-  name.addEventListener('change', () => store.change((d) => { d.name = name.value.trim() || 'Sans titre'; }));
+  const name = h('input.doc-name', { type: 'text', 'aria-label': tr('Nom du document'), spellcheck: 'false' });
+  name.addEventListener('change', () => store.change((d) => { d.name = name.value.trim() || tr('Sans titre'); }));
   name.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === 'Escape') name.blur(); });
-  const undo = iconButton('undo', 'Annuler', () => command('undo'));
-  const redo = iconButton('redo', 'Rétablir', () => command('redo'));
+  const undo = iconButton('undo', tr('Annuler'), () => command('undo'));
+  const redo = iconButton('redo', tr('Rétablir'), () => command('redo'));
   const tool = (ico, label, act) => h('button.tool', { type: 'button', onClick: act }, icon(ico), h('span', {}, label));
-  const penTool = tool('draw', 'Dessin', () => setPen(!pen));
-  const zoomLabel = h('button', { type: 'button', 'aria-label': 'Page entière', onClick: () => command('zoom-fit') });
+  const penTool = tool('draw', tr('Dessin'), () => setPen(!pen));
+  const zoomLabel = h('button', { type: 'button', 'aria-label': tr('Page entière'), onClick: () => command('zoom-fit') });
   const sheets = h('div.sheets');
   // Lignes de la série : la page montre les vraies valeurs de chacune.
-  const place = h('span'), before = iconButton('prev', 'Ligne précédente', () => goTo(store.at - 1)), after = iconButton('next', 'Ligne suivante', () => goTo(store.at + 1));
+  const place = h('span'), before = iconButton('prev', tr('Ligne précédente'), () => goTo(store.at - 1)), after = iconButton('next', tr('Ligne suivante'), () => goTo(store.at + 1));
   const pager = h('div.records', { hidden: true }, before, place, after);
   const stage = h('div.stage', { tabindex: '-1' }, sheets);
   const side = h('aside.inspector');
   root.replaceChildren(h('div.editor', {},
     h('header.bar', {},
-      iconButton('back', 'Tous les documents', onHome, { class: 'back' }), name,
+      iconButton('back', tr('Tous les documents'), onHome, { class: 'back' }), name,
       h('div.spacer'), undo, redo, chip,
-      h('button.primary', { type: 'button', onClick: () => onPrint() }, 'Imprimer')),
-    h('nav.tools', { 'aria-label': 'Ajouter' },
-      tool('text', 'Texte', () => insertText()),
+      h('button.primary', { type: 'button', onClick: () => onPrint() }, tr('Imprimer'))),
+    h('nav.tools', { 'aria-label': tr('Ajouter') },
+      tool('text', tr('Texte'), () => insertText()),
       tool('image', 'Image', () => pick()),
-      tool('shape', 'Forme', () => insert(make('shape', { w: 60, h: 40 }))),
-      tool('table', 'Tableau', () => insert(make('table', { w: 150, h: 48, cells: [['', '', '']] }))),
+      tool('shape', tr('Forme'), () => insert(make('shape', { w: 60, h: 40 }))),
+      tool('table', tr('Tableau'), () => insert(make('table', { w: 150, h: 48, cells: [['', '', '']] }))),
       tool('code', 'Code', () => insert(make('code', { w: 40, h: 40, value: 'https://' }))),
       penTool),
     h('div.desk', {}, stage, pager,
-      h('div.zoom', {}, iconButton('minus', 'Réduire', () => command('zoom-out')), zoomLabel, iconButton('plus', 'Agrandir', () => command('zoom-in')))),
+      h('div.zoom', {}, iconButton('minus', tr('Réduire'), () => command('zoom-out')), zoomLabel, iconButton('plus', tr('Agrandir'), () => command('zoom-in')))),
     side));
 
   const page = () => doc.pages[current] ?? doc.pages[0];
@@ -105,7 +106,7 @@ export function openEditor(root, doc, { onPrint, onHome, chip }) {
     pager.hidden = lines < 2;
     place.textContent = `${store.at + 1} / ${lines}`;
     before.disabled = store.at === 0; after.disabled = store.at >= lines - 1;
-    zoomLabel.textContent = `${Math.round((zoom / 3.78) * 100)} %`;
+    zoomLabel.textContent = percent(Math.round((zoom / 3.78) * 100));
     pageTools();
     overlay();
     placeEditor();
@@ -116,13 +117,13 @@ export function openEditor(root, doc, { onPrint, onHome, chip }) {
     doc.pages.forEach((p, i) => {
       const many = doc.pages.length > 1;
       viewOf(p).tools.replaceChildren(...[
-        many && iconButton('up', 'Monter la page', () => movePage(i, -1), { disabled: i === 0 }),
-        many && iconButton('down', 'Descendre la page', () => movePage(i, 1), { disabled: i === doc.pages.length - 1 }),
-        iconButton('copy', 'Dupliquer la page', () => {
+        many && iconButton('up', tr('Monter la page'), () => movePage(i, -1), { disabled: i === 0 }),
+        many && iconButton('down', tr('Descendre la page'), () => movePage(i, 1), { disabled: i === doc.pages.length - 1 }),
+        iconButton('copy', tr('Dupliquer la page'), () => {
           store.change((d) => d.pages.splice(i + 1, 0, { ...structuredClone(p), id: uid(), objects: p.objects.map((o) => ({ ...structuredClone(o), id: uid() })) }));
           reveal(i + 1);
         }),
-        many && iconButton('trash', 'Supprimer la page', () => store.change((d) => d.pages.splice(i, 1))),
+        many && iconButton('trash', tr('Supprimer la page'), () => store.change((d) => d.pages.splice(i, 1))),
       ].filter(Boolean));
     });
   }
@@ -482,11 +483,11 @@ export function openEditor(root, doc, { onPrint, onHome, chip }) {
     if (!o) return;
     if (!sel.has(o.id)) select([o.id]);
     menu(null, [
-      ['Dupliquer', duplicate, { icon: 'copy' }],
-      ['Premier plan', () => order(1), { icon: 'front' }],
-      ['Arrière-plan', () => order(-1), { icon: 'behind' }],
+      [tr('Dupliquer'), duplicate, { icon: 'copy' }],
+      [tr('Premier plan'), () => order(1), { icon: 'front' }],
+      [tr('Arrière-plan'), () => order(-1), { icon: 'behind' }],
       null,
-      ['Supprimer', remove, { icon: 'trash', danger: true }],
+      [tr('Supprimer'), remove, { icon: 'trash', danger: true }],
     ], { at: { x: e.clientX, y: e.clientY } });
   });
 
@@ -495,7 +496,7 @@ export function openEditor(root, doc, { onPrint, onHome, chip }) {
   function startEdit(o, cell = null, before = store.snap()) {
     if (edit) endEdit();
     setPen(false);
-    const area = h('textarea.typing', { spellcheck: 'false', 'aria-label': 'Texte', placeholder: cell ? '' : 'Texte' });
+    const area = h('textarea.typing', { spellcheck: 'false', 'aria-label': tr('Texte'), placeholder: cell ? '' : tr('Texte') });
     area.value = cell ? o.cells[cell[0]]?.[cell[1]] ?? '' : o.text;
     edit = { id: o.id, cell, area, before };
     sel = new Set([o.id]);
@@ -643,7 +644,7 @@ export function openEditor(root, doc, { onPrint, onHome, chip }) {
         store.change((d) => {
           const pages = item.pages.map((p) => newPage([sheetImage(d, p, blank && item.pages[0])]));
           d.pages = blank ? pages : [...d.pages, ...pages];
-          if (blank && d.name === 'Sans titre') d.name = item.name;
+          if (blank && d.name === tr('Sans titre')) d.name = item.name;
         });
         if (blank) { command('zoom-fit'); stage.scrollTop = 0; }
         continue;
@@ -678,12 +679,12 @@ export function openEditor(root, doc, { onPrint, onHome, chip }) {
     store.change((d) => {
       d.data = series(item);
       if (!blank) return;
-      if (d.name === 'Sans titre') d.name = item.name;
+      if (d.name === tr('Sans titre')) d.name = item.name;
       compose();
     });
     if (blank) command('zoom-fit');
     select([]);
-    if (item.more) toast('Seules les 2 000 premières lignes sont gardées.');
+    if (item.more) toast(tr('Seules les 2 000 premières lignes sont gardées.'));
   }
   /** La page se remplit d'elle-même : il ne reste qu'à arranger. */
   function compose() {
@@ -771,7 +772,7 @@ export function openEditor(root, doc, { onPrint, onHome, chip }) {
       select([]);
       const sizes = [0.35, 0.7, 1.4, 2.8];
       const dots = h('div.pens', {}, sizes.map((s) => {
-        const b = h('button', { type: 'button', 'aria-label': `Trait ${s} mm`, 'aria-pressed': String(pref('pen', 0.7) === s) }, h('i', { style: { width: `${4 + s * 6}px`, height: `${4 + s * 6}px` } }));
+        const b = h('button', { type: 'button', 'aria-label': tr('Trait {size} mm', { size: String(s).replace('.', POINT) }), 'aria-pressed': String(pref('pen', 0.7) === s) }, h('i', { style: { width: `${4 + s * 6}px`, height: `${4 + s * 6}px` } }));
         b.addEventListener('click', () => { setPref('pen', s); [...dots.children].forEach((c) => c.setAttribute('aria-pressed', String(c === b))); });
         return b;
       }));

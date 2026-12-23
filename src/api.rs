@@ -9,6 +9,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::import;
+use crate::lang::{Lang, Locale};
 use crate::png::Pdf;
 use crate::printer::{Ctl, Job, Page, Paper, ROW_BYTES};
 use crate::store::Store;
@@ -21,7 +22,9 @@ pub trait Host: Send + Sync {
     fn save_as(&self, name: &str) -> Option<PathBuf>;
     /// Présence dans le menu PDF des autres apps ; `None` si l'app n'est pas installée.
     fn service(&self) -> Option<bool>;
-    fn set_service(&self, on: bool);
+    fn set_service(&self, on: bool, lang: Lang);
+    /// Langue de l'ordinateur, comme « fr-FR ».
+    fn locale(&self) -> String;
 }
 
 pub struct App {
@@ -72,11 +75,12 @@ macro_rules! ui {
     };
 }
 ui! {
-    "/index.html" "text/html",
     "/app.css" "text/css",
     "/js/app.js" "text/javascript",
     "/js/api.js" "text/javascript",
     "/js/platform.js" "text/javascript",
+    "/js/lang.js" "text/javascript",
+    "/js/en.js" "text/javascript",
     "/js/ui.js" "text/javascript",
     "/js/icons.js" "text/javascript",
     "/js/model.js" "text/javascript",
@@ -111,6 +115,20 @@ impl App {
         })
     }
 
+    fn prefs(&self) -> Value {
+        std::fs::read(&self.prefs).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    }
+
+    /// Langue des réglages, sinon celle de l'ordinateur.
+    pub fn locale(&self) -> Locale {
+        Locale::choose(&self.host.locale(), self.prefs()["lang"].as_str())
+    }
+
+    /// La page arrive dans la bonne langue : l'interface la lit avant d'afficher quoi que ce soit.
+    fn index(&self) -> Vec<u8> {
+        include_str!("../ui/index.html").replace("lang=\"fr\"", &format!("lang=\"{}\"", self.locale().tag())).into_bytes()
+    }
+
     pub fn set_state(&self, json: String) {
         *self.state.lock().unwrap() = json;
     }
@@ -122,6 +140,7 @@ impl App {
             Err(_) => Reply::error(500, "disk"),
         };
         match (post, parts.as_slice()) {
+            (false, [""]) => Reply::ok("text/html", self.index()),
             (false, ["asset", id]) => match self.store.asset(id) {
                 Ok(b) => Reply::ok(sniff(&b), b),
                 Err(_) => Reply::error(404, "missing"),
@@ -145,7 +164,7 @@ impl App {
             (true, ["api", "pick"]) => self.read_files(&self.host.pick(false), query),
             (true, ["api", "table"]) => match self.host.pick(true).first() {
                 Some(p) => match std::fs::read(p) {
-                    Ok(bytes) => rows(&p.file_name().unwrap_or_default().to_string_lossy(), &bytes),
+                    Ok(bytes) => rows(&p.file_name().unwrap_or_default().to_string_lossy(), &bytes, self.locale()),
                     Err(_) => Reply::error(422, "unreadable"),
                 },
                 None => Reply::json(json!({})),
@@ -206,7 +225,7 @@ impl App {
             (true, ["api", "export", "png"]) => self.save_as(query, "png", &body),
             (false, ["api", "service"]) => Reply::json(json!({ "on": self.host.service() })),
             (true, ["api", "service", on]) => {
-                self.host.set_service(*on == "on");
+                self.host.set_service(*on == "on", self.locale().lang());
                 Reply::json(json!({ "on": self.host.service() }))
             }
             _ => Reply::error(404, "route"),
@@ -259,7 +278,7 @@ impl App {
     fn paper(&self, query: &str) -> (f64, f64) {
         let asked = |k| param(query, k).and_then(|v| v.parse::<f64>().ok());
         let (w, h) = asked("w").zip(asked("h")).unwrap_or_else(|| {
-            let prefs: Value = std::fs::read(&self.prefs).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+            let prefs = self.prefs();
             let kind = if prefs["media"] == "roll" { "roll" } else { "sheet" };
             let long = if kind == "roll" { 0.0 } else { 297.0 };
             (prefs[kind]["w"].as_f64().unwrap_or(210.0), prefs[kind]["h"].as_f64().unwrap_or(long))
@@ -271,7 +290,7 @@ impl App {
         let (name, ext) = file.rsplit_once('.').unwrap_or((file, ""));
         let pages = match ext.to_ascii_lowercase().as_str() {
             _ if bytes.starts_with(b"%PDF") => import::pdf(bytes),
-            "xlsx" | "xlsm" | "xls" | "numbers" | "ods" | "csv" | "tsv" => return rows(file, bytes),
+            "xlsx" | "xlsm" | "xls" | "numbers" | "ods" | "csv" | "tsv" => return rows(file, bytes, self.locale()),
             "docx" | "doc" | "rtf" | "odt" | "txt" | "md" => import::text_document(bytes, paper),
             _ if sniff(bytes) != "application/octet-stream" => {
                 let own = import::image(bytes);
@@ -301,9 +320,9 @@ impl App {
 }
 
 /// Lignes d'un tableau, pour une série.
-fn rows(file: &str, bytes: &[u8]) -> Reply {
+fn rows(file: &str, bytes: &[u8], locale: Locale) -> Reply {
     let (name, ext) = file.rsplit_once('.').unwrap_or((file, ""));
-    match table::read(bytes, ext) {
+    match table::read(bytes, ext, locale) {
         Ok(t) => Reply::json(json!({ "name": name, "rows": t.rows, "more": t.more })),
         Err(table::Error::Format) => Reply::error(422, "table"),
         Err(table::Error::Empty) => Reply::error(422, "empty"),

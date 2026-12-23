@@ -1,5 +1,6 @@
 // Le document : pages et objets, toutes les mesures en millimètres.
 import { post } from './api.js';
+import { tr } from './lang.js';
 import { SANS } from './platform.js';
 
 export const uid = () => Math.random().toString(36).slice(2, 10);
@@ -19,7 +20,7 @@ const KINDS = {
 export const make = (type, props = {}) => ({ id: uid(), type, ...COMMON, ...structuredClone(KINDS[type]), ...props });
 export const newPage = (objects = [], bg = 'none') => ({ id: uid(), bg, objects });
 export const newDoc = (props = {}) => ({
-  id: uid() + uid(), name: 'Sans titre', paper: 'sheet', w: 210, h: 297, landscape: false, pages: [newPage()],
+  id: uid() + uid(), name: tr('Sans titre'), paper: 'sheet', w: 210, h: 297, landscape: false, pages: [newPage()],
   created: Date.now(), updated: Date.now(), ...props,
 });
 /** Les documents d'avant le choix du format étaient en A4, ou sur un rouleau de même largeur. */

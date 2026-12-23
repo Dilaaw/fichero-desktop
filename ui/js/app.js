@@ -1,8 +1,9 @@
 // Point d'entrée : navigation, fichiers, commandes de la barre de menus.
-import { explain, get, ipc, loadPrefs, post, prefsSaved, printer } from './api.js';
+import { explain, get, ipc, loadPrefs, post, prefsSaved, printer, setPref } from './api.js';
 import { openEditor, upload } from './editor.js';
 import { home } from './home.js';
-import { newDoc } from './model.js';
+import { LOCALE, tr } from './lang.js';
+import { adopt, newDoc } from './model.js';
 import { standard } from './paper.js';
 import { shortcut } from './platform.js';
 import { exportPdf, exportPng, finished, openPrint } from './print.js';
@@ -22,7 +23,7 @@ async function goHome() {
   document.title = 'Fichero';
   const body = h('div.scroll');
   app.replaceChildren(h('div.start', {},
-    h('header.bar', {}, h('div.brand', { role: 'img', 'aria-label': 'Fichero' }, icon('logo'), 'FICHERO'), h('div.spacer'), status, iconButton('gear', 'Réglages', openSettings), h('button.primary', { type: 'button', onClick: openFiles }, 'Ouvrir…')), body));
+    h('header.bar', {}, h('div.brand', { role: 'img', 'aria-label': 'Fichero' }, icon('logo'), 'FICHERO'), h('div.spacer'), status, iconButton('gear', tr('Réglages'), settings), h('button.primary', { type: 'button', onClick: openFiles }, tr('Ouvrir…'))), body));
   await home(body, { open });
 }
 
@@ -32,6 +33,17 @@ function open(doc, fresh = false) {
   if (fresh) editor.store.touch();
   return editor;
 }
+
+/** Change la langue : la page est relue, puis on se retrouve au même endroit. */
+async function speak(lang) {
+  setPref('lang', lang);
+  await editor?.flush();
+  await prefsSaved();
+  if ((await (await fetch('/')).text()).includes(`lang="${LOCALE}"`)) return;
+  ipc('lang');
+  location.replace(`/?settings=${editor?.store.doc.id ?? ''}`);
+}
+const settings = () => openSettings({ speak });
 
 async function receive(items, print = false) {
   const good = items.filter((i) => !i.error);
@@ -44,7 +56,7 @@ async function receive(items, print = false) {
 }
 
 const openFiles = async () => receive(await post('/api/pick').catch((e) => [{ error: e.message }]));
-const exported = (p) => p.then((r) => r.saved && toast('Exporté'), (e) => toast(explain(e)));
+const exported = (p) => p.then((r) => r.saved && toast(tr('Exporté')), (e) => toast(explain(e)));
 
 let last = ['', 0];
 /** Un raccourci peut arriver à la fois du menu et du clavier : le doublon est ignoré. */
@@ -57,7 +69,7 @@ function command(name) {
   if (native && /^(INPUT|TEXTAREA)$/.test(field?.tagName) && !field.classList.contains('typing')) return document.execCommand(native);
   if (document.querySelector('.modal')) return;
   if (name === 'new') return Promise.resolve(editor?.close()).then(() => open(blank(), true));
-  if (name === 'settings') return openSettings();
+  if (name === 'settings') return settings();
   if (name === 'home') return editor && goHome();
   if (name === 'open' && !editor) return openFiles();
   if (!editor) return;
@@ -112,5 +124,8 @@ await loadPrefs();
 printer.on(remember);
 const s = await get('/api/state').catch(() => null);
 if (s) printer.value = s;
-await goHome();
+const back = new URLSearchParams(location.search).get('settings');
+const doc = back && (await get('/api/docs').catch(() => [])).find((d) => d.id === back);
+if (doc) open(adopt(doc)); else await goHome();
+if (back !== null) settings();
 ipc('ready');

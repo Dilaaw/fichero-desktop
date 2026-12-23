@@ -11,6 +11,7 @@ use std::thread::{Thread, current, park};
 use std::time::{Duration, Instant};
 
 use fichero::api::{App, Host, Reply, embedded};
+use fichero::lang::Lang;
 use fichero::printer::{Outcome, Printer};
 use tao::dpi::LogicalSize;
 use tao::event::{Event, StartCause, WindowEvent};
@@ -52,8 +53,11 @@ impl Host for Desktop {
     fn service(&self) -> Option<bool> {
         shell::service()
     }
-    fn set_service(&self, on: bool) {
-        shell::set_service(on);
+    fn set_service(&self, on: bool, lang: Lang) {
+        shell::set_service(on, lang);
+    }
+    fn locale(&self) -> String {
+        test_env("FICHERO_LOCALE").map_or_else(shell::locale, |l| l.to_string_lossy().into_owned())
     }
 }
 
@@ -109,6 +113,7 @@ fn main() {
         .build(&event_loop)
         .expect("fenêtre");
     shell::dress(&window, &proxy);
+    shell::speak(app.locale().lang());
 
     let dark = window.theme() == Theme::Dark;
     let (assets, ipc) = (app.clone(), proxy.clone());
@@ -122,7 +127,7 @@ fn main() {
             let app = assets.clone();
             std::thread::spawn(move || {
                 let (head, body) = req.into_parts();
-                let path = if head.uri.path() == "/" { "/index.html" } else { head.uri.path() };
+                let path = head.uri.path();
                 let reply = match embedded(path) {
                     Some((mime, bytes)) => Reply { status: 200, mime, body: bytes.into() },
                     None => app.handle(head.method == Method::POST, path, head.uri.query().unwrap_or(""), body),
@@ -203,6 +208,7 @@ fn main() {
                     }
                     log if log.starts_with("log:") => println!("{log}"),
                     "bye" if leaving => *flow = ControlFlow::Exit,
+                    "lang" => shell::speak(app.locale().lang()),
                     t if t.starts_with("theme-") => shell::set_theme(&window, &webview, theme(&t[6..])),
                     "drag" => drop(window.drag_window()),
                     "zoom" => window.set_maximized(!window.is_maximized()),
@@ -216,8 +222,12 @@ fn main() {
                         "doc", "rtf", "odt", "txt", "md", "csv",
                     ];
                     let dialog = rfd::AsyncFileDialog::new().set_parent(&window);
-                    let one = table.then(|| dialog.clone().add_filter("Tableaux", &TABLES).pick_file());
-                    let many = (!table).then(|| dialog.add_filter("Documents et images", &[&DOCUMENTS[..], &TABLES[..2]].concat()).pick_files());
+                    let (tables, documents) = match app.locale().lang() {
+                        Lang::Fr => ("Tableaux", "Documents et images"),
+                        Lang::En => ("Spreadsheets", "Documents and images"),
+                    };
+                    let one = table.then(|| dialog.clone().add_filter(tables, &TABLES).pick_file());
+                    let many = (!table).then(|| dialog.add_filter(documents, &[&DOCUMENTS[..], &TABLES[..2]].concat()).pick_files());
                     std::thread::spawn(move || {
                         let files = match (one, many) {
                             (Some(f), _) => block_on(f).map(|f| vec![f]),

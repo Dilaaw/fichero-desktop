@@ -1,8 +1,9 @@
 // Choix du papier : un petit modèle en volume par type, aux proportions du format choisi.
+import { tr } from './lang.js';
 import { ease, grid, mix, smooth, solid } from './solid.js';
 import { h } from './ui.js';
 
-const NAMES = { sheet: 'Feuille', roll: 'Rouleau', tattoo: 'Tatouage' };
+const NAMES = { sheet: tr('Feuille'), roll: tr('Rouleau'), tattoo: tr('Tatouage') };
 const W = 192, H = 120, WHITE = [0.8, 0.81, 0.83], CARBON = [0.13, 0.05, 0.4];
 const canvas = document.createElement('canvas');
 let gl;

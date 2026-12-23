@@ -1,9 +1,10 @@
 // Papier : formats connus, choix par défaut et champs partagés par le panneau, l'impression et les réglages.
 import { pref } from './api.js';
+import { tr } from './lang.js';
 import { h, number, row, select, toggle } from './ui.js';
 
 const SHEETS = [
-  ['A4', 210, 297], ['A5', 148, 210], ['A6', 105, 148], ['Lettre', 216, 279], ['Légal', 216, 356],
+  ['A4', 210, 297], ['A5', 148, 210], ['A6', 105, 148], [tr('Lettre|papier'), 216, 279], [tr('Légal'), 216, 356],
   ['', 200, 200], ['', 150, 150], ['', 100, 150], ['', 100, 100], ['', 58, 40],
 ];
 const ROLLS = [210, 148, 105, 102, 72, 58, 50, 48];
@@ -34,11 +35,11 @@ export function formatFields(kind, size, onChange, state = {}, { length = true }
       draw();
     };
     el.replaceChildren(...[
-      row(roll ? 'Largeur' : 'Format', select([...list, ['own', 'Personnalisé']], own ? 'own' : roll ? String(size.w) : `${size.w}x${size.h}`, choose, roll ? 'Largeur du rouleau' : 'Format')),
-      own && row(roll ? '' : 'Largeur', number(size.w, { ...WIDTH, label: 'Largeur du papier' }, (w) => set({ w }))),
-      own && !roll && row('Hauteur', number(size.h, { ...LENGTH, label: 'Hauteur du papier' }, (l) => set({ h: l }))),
-      roll && length && row('Longueur fixe', toggle(!!size.h, (on) => { set({ h: on ? 100 : 0 }); draw(); }, 'Longueur fixe')),
-      roll && length && !!size.h && row('Longueur', number(size.h, { ...LENGTH, label: 'Longueur du papier' }, (l) => set({ h: l }))),
+      row(roll ? tr('Largeur') : tr('Format'), select([...list, ['own', tr('Personnalisé')]], own ? 'own' : roll ? String(size.w) : `${size.w}x${size.h}`, choose, roll ? tr('Largeur du rouleau') : tr('Format'))),
+      own && row(roll ? '' : tr('Largeur'), number(size.w, { ...WIDTH, label: tr('Largeur du papier') }, (w) => set({ w }))),
+      own && !roll && row(tr('Hauteur'), number(size.h, { ...LENGTH, label: tr('Hauteur du papier') }, (l) => set({ h: l }))),
+      roll && length && row(tr('Longueur fixe'), toggle(!!size.h, (on) => { set({ h: on ? 100 : 0 }); draw(); }, tr('Longueur fixe'))),
+      roll && length && !!size.h && row(tr('Longueur'), number(size.h, { ...LENGTH, label: tr('Longueur du papier') }, (l) => set({ h: l }))),
     ].filter(Boolean));
   };
   draw();
