@@ -1,182 +1,180 @@
 <div align="center">
 
-<img src="docs/logo.png" width="112" alt="Logo Fichero">
+<img src="docs/logo.png" width="112" alt="Fichero logo">
 
 # Fichero
 
-**L'app Mac et Windows pour les imprimantes thermiques A4 Fichero vendues chez Action.**<br>
-Bluetooth direct, sans pilote, sans compte, sans Internet.
+**The Mac and Windows app for the Fichero A4 thermal printers sold at Action.**<br>
+Direct Bluetooth, no driver, no account, no Internet.
 
-**Français** · [English](README.en.md)
-
-[![Télécharger pour Mac](https://img.shields.io/badge/T%C3%A9l%C3%A9charger-Mac-15181d?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/Dilaaw/fichero-desktop/releases/latest/download/Fichero-mac.dmg)
-[![Télécharger pour Windows](https://img.shields.io/badge/T%C3%A9l%C3%A9charger-Windows-007eac?style=for-the-badge)](https://github.com/Dilaaw/fichero-desktop/releases/latest/download/Fichero-windows.exe)
+[![Download for Mac](https://img.shields.io/badge/Download-Mac-15181d?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/Dilaaw/fichero-desktop/releases/latest/download/Fichero-mac.dmg)
+[![Download for Windows](https://img.shields.io/badge/Download-Windows-007eac?style=for-the-badge)](https://github.com/Dilaaw/fichero-desktop/releases/latest/download/Fichero-windows.exe)
 
 [![build](https://github.com/Dilaaw/fichero-desktop/actions/workflows/build.yml/badge.svg)](https://github.com/Dilaaw/fichero-desktop/actions/workflows/build.yml)
 [![version](https://img.shields.io/github/v/release/Dilaaw/fichero-desktop?label=version&color=007eac)](https://github.com/Dilaaw/fichero-desktop/releases/latest)
-[![licence MIT](https://img.shields.io/badge/licence-MIT-15181d)](LICENSE)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-15181d)](LICENSE)
 
-<img src="docs/impression.webp" width="820" alt="L'imprimante Fichero A4 en 3D imprime une affiche « À vendre »">
+<img src="docs/printing.webp" width="820" alt="The Fichero A4 printer, in 3D, prints a “For sale” poster">
 
 </div>
 
 > [!NOTE]
-> Projet indépendant, sans lien avec Fichero, Karsten International ni Action.
+> Independent project, not affiliated with Fichero, Karsten International or Action.
 
-## Imprimantes compatibles
+## Compatible printers
 
-| Imprimante | Nom Bluetooth | État |
+| Printer | Bluetooth name | Status |
 |---|---|---|
-| **Fichero A4, modèle 6181** | `FICHERO_6181` | ✅ Compatible |
-| Autres Fichero A4 (5622, 6897, L81) | variable | ⚠️ Non testées, pas encore prises en charge |
-| Étiqueteuse Fichero 5836 (D11s) | `FICHERO_5836` | ❌ Voir [fichero-printer](https://github.com/0xMH/fichero-printer) |
+| **Fichero A4, model 6181** | `FICHERO_6181` | ✅ Compatible |
+| Other Fichero A4 printers (5622, 6897, L81) | varies | ⚠️ Untested, not supported yet |
+| Fichero 5836 label printer (D11s) | `FICHERO_5836` | ❌ See [fichero-printer](https://github.com/0xMH/fichero-printer) |
 
-Le numéro du modèle s'affiche dans l'app, à côté du nom de l'imprimante. Votre modèle A4 n'est pas pris en charge ? [Signalez-le](https://github.com/Dilaaw/fichero-desktop/issues) avec son nom Bluetooth.
+The app shows the model number next to the printer's name. Is your A4 model not supported? [Report it](https://github.com/Dilaaw/fichero-desktop/issues) with its Bluetooth name.
 
-## Installer
+## Install
 
 |  | Mac | Windows |
 |---|---|---|
-| **Fichier** | [Fichero-mac.dmg](https://github.com/Dilaaw/fichero-desktop/releases/latest/download/Fichero-mac.dmg) | [Fichero-windows.exe](https://github.com/Dilaaw/fichero-desktop/releases/latest/download/Fichero-windows.exe) |
-| **Système** | macOS 13 ou plus récent, Apple Silicon et Intel | Windows 10 ou 11, 64 bits |
-| **Installation** | Glisser Fichero dans Applications | Aucune, l'exécutable suffit |
+| **File** | [Fichero-mac.dmg](https://github.com/Dilaaw/fichero-desktop/releases/latest/download/Fichero-mac.dmg) | [Fichero-windows.exe](https://github.com/Dilaaw/fichero-desktop/releases/latest/download/Fichero-windows.exe) |
+| **System** | macOS 13 or later, Apple Silicon and Intel | Windows 10 or 11, 64-bit |
+| **Setup** | Drag Fichero to Applications | None, just run the file |
 
-L'app n'est pas signée par un compte développeur payant : le système demande une confirmation au premier lancement.
+The app isn't signed with a paid developer account, so your system asks you to confirm the first time you open it.
 
-- **Mac** : ouvrez Fichero, fermez le message, puis allez dans *Réglages Système › Confidentialité et sécurité* et cliquez sur **Ouvrir quand même**. Autorisez ensuite le Bluetooth.
-- **Windows** : dans la fenêtre bleue, cliquez sur **Informations complémentaires**, puis **Exécuter quand même**.
+- **Mac**: open Fichero, dismiss the message, then go to *System Settings › Privacy & Security* and click **Open Anyway**. Then allow Bluetooth.
+- **Windows**: in the blue window, click **More info**, then **Run anyway**.
 
-Allumez l'imprimante : l'app la trouve et s'y connecte seule. Inutile de l'ajouter dans les réglages Bluetooth de l'ordinateur.
+Turn the printer on: the app finds it and connects by itself. You don't need to add it in your computer's Bluetooth settings.
 
-L'app est en français ou en anglais, selon l'ordinateur. La langue se change dans les réglages.
+The app is in English or French, depending on your computer. You can change this in Settings.
 
 > [!IMPORTANT]
-> La version Windows est récente. Elle est compilée et testée automatiquement, mais **la liaison Bluetooth sous Windows n'a pas encore été essayée avec une vraie imprimante**. Vos retours sont les bienvenus.
+> The Windows version is new. It is built and tested automatically, but **the Bluetooth connection on Windows has not been tried with a real printer yet**. Feedback is welcome.
 
-## Ce que fait l'app
+## What it does
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/accueil-sombre.webp">
-  <img src="docs/accueil-clair.webp" alt="Accueil : modèles prêts à remplir">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/home-dark.webp">
+  <img src="docs/home-light.webp" alt="Home: ready-to-fill templates">
 </picture>
 
 <br>
 
-- **Modèles prêts à remplir** : liste, lettre, affiche, Wi-Fi, colis, bordereau d'envoi, bon de livraison, semaine, cahier, étiquettes, prix, adresses, menu, bannière.
-- **Éditeur complet** : textes, images, formes, tableaux, QR codes, codes-barres EAN-13 et Code 128, dessin à la main. Plusieurs pages, repères d'alignement, annulation.
-- **Vos fichiers** : PDF, images, texte, et Word, RTF ou OpenDocument sur Mac. On les ouvre ou on les dépose dans la fenêtre.
-- **Séries** : un tableau Excel ou CSV donne un exemplaire par ligne, pour des étiquettes de prix, des adresses ou des bordereaux.
-- **Photos nettes en noir et blanc** : tramage, lumière et contraste réglables.
-- **Aperçu fidèle** : ce qui s'affiche est exactement ce que la tête imprime, puis l'imprimante en 3D suit l'avancement réel.
-- **Plusieurs imprimantes** : chacune a son nom ; la dernière utilisée est reprise à l'ouverture.
-- **Export** en PDF et en PNG, thèmes clair et sombre.
+- **Ready-to-fill templates**: list, letter, poster, Wi-Fi, parcel, shipping slip, delivery note, week, notebook, labels, price, addresses, menu, banner.
+- **Full editor**: text, images, shapes, tables, QR codes, EAN-13 and Code 128 barcodes, freehand drawing. Multiple pages, alignment guides, undo.
+- **Your files**: PDF, images, text, plus Word, RTF and OpenDocument on Mac. Open them or drop them into the window.
+- **Batches**: an Excel or CSV spreadsheet gives one copy per row, for price labels, addresses or shipping slips.
+- **Sharp photos in black and white**: dithering, with adjustable brightness and contrast.
+- **Accurate preview**: what you see is exactly what the print head prints, then the 3D printer follows the real progress.
+- **Several printers**: each has its own name, and the last one used is picked up again when the app opens.
+- **Export** to PDF and PNG, light and dark themes.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/editeur-sombre.webp">
-  <img src="docs/editeur-clair.webp" alt="Éditeur : un bordereau d'envoi avec code-barres">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/editor-dark.webp">
+  <img src="docs/editor-light.webp" alt="Editor: a shipping slip with a barcode">
 </picture>
 
 <br>
 
-### Mac et Windows
+### Mac and Windows
 
 |  | Mac | Windows |
 |---|:---:|:---:|
-| Éditeur, modèles, séries, export | ✅ | ✅ |
-| PDF, PNG, JPEG, WebP, SVG, TIFF, texte | ✅ | ✅ |
-| HEIC | ✅ | Si Windows sait le lire |
-| Word, RTF, OpenDocument | ✅ | À enregistrer en PDF |
-| Impression depuis les autres apps | Menu *PDF* de la fenêtre *Imprimer*, à activer dans les réglages | — |
+| Editor, templates, batches, export | ✅ | ✅ |
+| PDF, PNG, JPEG, WebP, SVG, TIFF, text | ✅ | ✅ |
+| HEIC | ✅ | If Windows can read it |
+| Word, RTF, OpenDocument | ✅ | Save as PDF first |
+| Printing from other apps | *PDF* menu of the *Print* window, turned on in Settings | — |
 
-Sur téléphone, utilisez l'app du fabricant, Luck Jingle.
+On a phone, use the manufacturer's app, Luck Jingle.
 
-### Papier
+### Paper
 
-| Choix | Quand |
+| Choice | When |
 |---|---|
-| Feuille | Feuilles, étiquettes ou papier plié ; l'imprimante avance jusqu'à la page suivante |
-| Rouleau | Rouleau continu ; s'arrête après le contenu, ou à une longueur fixée |
-| Tatouage | Papier transfert ; image inversée automatiquement |
+| Sheet | Sheets, labels or fan-fold paper; the printer feeds to the next page |
+| Roll | Continuous roll; stops after the content, or at a fixed length |
+| Tattoo | Transfer paper; the image is mirrored automatically |
 
-| Papier | Formats, en millimètres |
+| Paper | Sizes, in millimetres |
 |---|---|
-| Feuille | A4, A5, A6, Lettre, Légal, 200 × 200, 150 × 150, 100 × 150, 100 × 100, 58 × 40 |
-| Rouleau | 210, 148, 105, 102, 72, 58, 50, 48 |
-| Personnalisé | 13 à 216 de large, 13 à 2000 de long |
+| Sheet | A4, A5, A6, Letter, Legal, 200 × 200, 150 × 150, 100 × 150, 100 × 100, 58 × 40 |
+| Roll | 210, 148, 105, 102, 72, 58, 50, 48 |
+| Custom | 13 to 216 wide, 13 to 2000 long |
 
-La tête imprime 206 mm de large. Un papier plus étroit se place au centre du guide, ou d'un côté avec « Position ». L'A4 est vérifié sur l'appareil ; les rouleaux, les petits formats et le papier tatouage suivent le même protocole, sans avoir encore été essayés.
+The head prints 206 mm wide. Narrower paper goes in the middle of the guide, or on one side with “Position”. A4 has been checked on the device; rolls, small sizes and tattoo paper follow the same protocol but have not been tried yet.
 
-### Séries
+### Batches
 
-Ouvrez un tableau (`.xlsx`, `.csv`) depuis « Série », dans le panneau de la page, ou déposez-le dans la fenêtre. Un clic sur une colonne la place dans la page ; dans un texte ou un code, elle s'écrit `{Nom}`.
+Open a spreadsheet (`.xlsx`, `.csv`) from “Batch” in the page panel, or drop it into the window. Click a column to place it on the page; in a text or a code, it is written `{Name}`.
 
-Les valeurs s'affichent comme dans Excel : prix, dates, codes postaux. Seule la première feuille visible est lue, sans ses lignes ni colonnes masquées, jusqu'à 2 000 lignes. À l'impression, une colonne de petits nombres entiers peut fixer la quantité de chaque ligne, et un code-barres impossible est signalé.
+Values look the way they do in Excel: prices, dates, postcodes. Only the first visible sheet is read, without its hidden rows and columns, up to 2,000 rows. When printing, a column of small whole numbers can set the quantity for each row, and a barcode that can't be made is reported.
 
-## Vie privée
+## Privacy
 
-Aucun compte, aucune statistique, aucune connexion à Internet. Les documents restent sur l'ordinateur :
+No account, no statistics, no Internet connection. Documents stay on your computer:
 
-- Mac : `~/Library/Application Support/Fichero`
-- Windows : `%APPDATA%\Fichero`
+- Mac: `~/Library/Application Support/Fichero`
+- Windows: `%APPDATA%\Fichero`
 
-## Développement
+## Development
 
-L'app est un seul exécutable Rust. L'interface, en JavaScript sans dépendance, est incluse dedans et affichée par le navigateur du système.
+The app is a single Rust executable. The interface, in JavaScript with no dependencies, is embedded in it and displayed by the system's web view. Code comments are in French.
 
 ```sh
-cargo run --bin fichero                 # l'app
-./build.sh install                      # Mac : compile et place Fichero.app dans Applications
-./build.sh dmg                          # Mac : Apple Silicon et Intel, dans un .dmg
-cargo build --release                   # Windows : target\release\fichero.exe
+cargo run --bin fichero                 # the app
+./build.sh install                      # Mac: builds Fichero.app and puts it in Applications
+./build.sh dmg                          # Mac: Apple Silicon and Intel, in a .dmg
+cargo build --release                   # Windows: target\release\fichero.exe
 ```
 
-Il faut [Rust](https://rustup.rs) et, sous Windows, les [outils de compilation C++](https://visualstudio.microsoft.com/fr/visual-cpp-build-tools/) de Microsoft.
+You need [Rust](https://rustup.rs) and, on Windows, Microsoft's [C++ build tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/).
 
 ```sh
 cargo test
-cargo run --example serve /tmp/donnees  # interface sur http://127.0.0.1:4181, imprimante simulée
-cargo run --example status              # état de l'imprimante
-cargo run --example calibrate           # bande de réglage de 5 cm
-cargo run --example trace 200 0 0       # échanges bruts, page blanche
+cargo run --example serve /tmp/data     # interface on http://127.0.0.1:4181, simulated printer
+cargo run --example status              # printer status
+cargo run --example calibrate           # 5 cm test strip
+cargo run --example trace 200 0 0       # raw exchanges, blank page
 ```
 
-| Fichier | Rôle |
+| File | Role |
 |---|---|
-| `src/ble/` | Bluetooth : CoreBluetooth sur Mac, WinRT sous Windows |
-| `src/printer.rs` | Protocole et file d'impression |
-| `src/import/` | PDF, documents, images et polices, par système |
-| `src/table.rs` | Tableaux Excel et CSV, sans dépendance |
+| `src/ble/` | Bluetooth: CoreBluetooth on Mac, WinRT on Windows |
+| `src/printer.rs` | Protocol and print queue |
+| `src/import/` | PDF, documents, images and fonts, per system |
+| `src/table.rs` | Excel and CSV spreadsheets, no dependencies |
 | `src/codes.rs` | QR, EAN-13, Code 128 |
-| `src/lang.rs`, `ui/js/en.js` | Choix de la langue et textes anglais |
-| `src/api.rs`, `src/store.rs` | Routes internes et documents |
-| `src/main.rs`, `src/shell/` | Fenêtre et intégration, par système |
-| `ui/js/solid.js`, `ui/js/machine.js` | Moteur 3D (WebGL 2) et imprimante en volume |
+| `src/lang.rs`, `ui/js/en.js` | Language detection and English texts |
+| `src/api.rs`, `src/store.rs` | Internal routes and documents |
+| `src/main.rs`, `src/shell/` | Window and integration, per system |
+| `ui/js/solid.js`, `ui/js/machine.js` | 3D engine (WebGL 2) and 3D printer |
 | `ui/` | Interface |
 
 <details>
-<summary><b>Protocole de l'imprimante</b></summary>
+<summary><b>Printer protocol</b></summary>
 
-Service `FF00` : écriture `FF02`, réponses `FF01`, contrôle de flux `FF03` (`01 n` accorde n paquets, `02 lo hi` fixe leur taille). Tête de 1648 points (206 octets par ligne), 8 points/mm.
+Service `FF00`: write `FF02`, replies `FF01`, flow control `FF03` (`01 n` grants n packets, `02 lo hi` sets their size). Head of 1648 dots (206 bytes per line), 8 dots/mm.
 
-| Octets | Rôle |
+| Bytes | Role |
 |---|---|
-| `10 FF 40` | État : `01` occupée, `02` capot, `04` papier, `08` batterie, `10`/`40` surchauffe, `20` en charge |
-| `10 FF 50 F1` · `10 FF 20 F1` | Batterie · version |
-| `10 FF 10 00 nn` · `10 FF 11` | Régler · lire l'intensité (0 à 4) |
-| `10 FF 12 hh ll` · `10 FF 13` | Régler · lire l'arrêt automatique (minutes) |
-| `10 FF 10 03 nn` | Papier : 1 rouleau, 3 feuille, 4 tatouage |
-| `00` × 12 · `10 FF FE 01` | Réveil · début |
-| `1D 76 30 00 xL xH yL yH` + données | Image, 1 = noir |
-| `1D 0C` · `10 FF FE 45` | Page suivante · fin |
+| `10 FF 40` | Status: `01` busy, `02` cover, `04` paper, `08` battery, `10`/`40` overheating, `20` charging |
+| `10 FF 50 F1` · `10 FF 20 F1` | Battery · version |
+| `10 FF 10 00 nn` · `10 FF 11` | Set · read the density (0 to 4) |
+| `10 FF 12 hh ll` · `10 FF 13` | Set · read auto power-off (minutes) |
+| `10 FF 10 03 nn` | Paper: 1 roll, 3 sheet, 4 tattoo |
+| `00` × 12 · `10 FF FE 01` | Wake up · start |
+| `1D 76 30 00 xL xH yL yH` + data | Image, 1 = black |
+| `1D 0C` · `10 FF FE 45` | Next page · end |
 
-Fin de page : en rouleau, l'imprimante répond `OK` ou `AA`. En feuille, elle ne répond rien : l'état reste à `01` pendant l'avance du papier, puis elle émet `FE 02` et repasse à `00`.
+End of page: on a roll, the printer replies `OK` or `AA`. With sheets it replies nothing: the status stays at `01` while the paper feeds, then the printer sends `FE 02` and returns to `00`.
 
 </details>
 
-## Remerciements
+## Thanks
 
-Protocole recoupé avec [0xMH/fichero-printer](https://github.com/0xMH/fichero-printer), [WowkDigital/fichero_printer_WD](https://github.com/WowkDigital/fichero_printer_WD) et [Scho2x/fichero-studio](https://github.com/Scho2x/fichero-studio), puis vérifié sur l'appareil. Formes de l'imprimante d'après le [manuel Action](https://asset.action.com/image/upload/v1730449526/Final/Documents/Quality%20Product%20Documents/handleiding_a4_portable_printer_300dpi.pdf).
+Protocol cross-checked with [0xMH/fichero-printer](https://github.com/0xMH/fichero-printer), [WowkDigital/fichero_printer_WD](https://github.com/WowkDigital/fichero_printer_WD) and [Scho2x/fichero-studio](https://github.com/Scho2x/fichero-studio), then verified on the device. Printer shape based on the [Action manual](https://asset.action.com/image/upload/v1730449526/Final/Documents/Quality%20Product%20Documents/handleiding_a4_portable_printer_300dpi.pdf).
 
 ## Licence
 
-Code sous licence [MIT](LICENSE). Le nom et le logo Fichero appartiennent à Karsten International : ils désignent ici l'imprimante et ne sont pas couverts par cette licence.
+Code under the [MIT licence](LICENSE). The Fichero name and logo belong to Karsten International: they refer to the printer here and are not covered by this licence.
