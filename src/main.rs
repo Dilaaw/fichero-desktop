@@ -104,10 +104,12 @@ fn main() {
         .expect("dossier de données inaccessible");
     let app = APP.get_or_init(|| Arc::new(app)).clone();
 
+    // Sur un petit écran, la fenêtre laisse la place au dock ou à la barre des tâches.
+    let screen = event_loop.primary_monitor().map_or(LogicalSize::new(1440.0, 940.0), |m| m.size().to_logical::<f64>(m.scale_factor()));
     let window = shell::window(WindowBuilder::new())
         .with_title("Fichero")
         .with_theme(prefs["theme"].as_str().and_then(theme))
-        .with_inner_size(LogicalSize::new(1240.0, 820.0))
+        .with_inner_size(LogicalSize::new(screen.width.min(1280.0) - 40.0, screen.height.min(940.0) - 120.0))
         .with_min_inner_size(LogicalSize::new(920.0, 600.0))
         .with_visible(false)
         .build(&event_loop)

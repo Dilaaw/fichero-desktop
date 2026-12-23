@@ -11,7 +11,7 @@ app=dist/Fichero.app
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 if [ "${1:-}" = dmg ]; then
-  for cpu in aarch64 x86_64; do cargo build --release --locked --target "$cpu-apple-darwin"; done
+  cargo build --release --locked --target aarch64-apple-darwin --target x86_64-apple-darwin
   lipo -create -output "$app/Contents/MacOS/fichero" target/*-apple-darwin/release/fichero
 else
   cargo build --release
