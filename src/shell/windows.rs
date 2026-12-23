@@ -3,14 +3,17 @@
 use std::path::PathBuf;
 
 use fichero::lang::Lang;
+use tao::dpi::PhysicalPosition;
 use tao::event_loop::EventLoopProxy;
 use tao::platform::windows::{IconExtWindows, WindowBuilderExtWindows, WindowExtWindows};
 use tao::window::{Icon, Theme, Window, WindowBuilder};
 use windows::System::UserProfile::GlobalizationPreferences;
-use windows::Win32::Foundation::{COLORREF, ERROR_ALREADY_EXISTS, GetLastError, HWND};
+use windows::Win32::Foundation::{COLORREF, ERROR_ALREADY_EXISTS, GetLastError, HWND, RECT};
 use windows::Win32::Graphics::Dwm::{DWMWA_CAPTION_COLOR, DwmSetWindowAttribute};
 use windows::Win32::System::Threading::{CreateMutexW, INFINITE, WaitForSingleObject};
-use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, IsWindowVisible, SW_RESTORE, SetForegroundWindow, ShowWindow};
+use windows::Win32::UI::WindowsAndMessaging::{
+    FindWindowW, IsWindowVisible, SPI_GETWORKAREA, SW_RESTORE, SetForegroundWindow, ShowWindow, SystemParametersInfoW,
+};
 use windows::core::w;
 use wry::{ScrollBarStyle, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows, WebViewExtWindows};
 
@@ -58,6 +61,19 @@ pub fn view(b: WebViewBuilder) -> WebViewBuilder {
 
 pub fn dress(window: &Window, _: &EventLoopProxy<Ui>) {
     paint(window);
+    center(window);
+}
+
+/// Au milieu de la place que laisse la barre des tâches.
+fn center(window: &Window) {
+    let mut room = RECT::default();
+    // SAFETY: `room` est le rectangle que cet appel remplit.
+    let known = unsafe { SystemParametersInfoW(SPI_GETWORKAREA, 0, Some((&raw mut room).cast()), Default::default()) };
+    if known.is_ok() {
+        let size = window.outer_size();
+        let middle = |from: i32, to: i32, long: u32| from + ((to - from - long as i32) / 2).max(0);
+        window.set_outer_position(PhysicalPosition::new(middle(room.left, room.right, size.width), middle(room.top, room.bottom, size.height)));
+    }
 }
 
 /// Couleur de l'interface dans la barre de titre. Sans effet avant Windows 11.
